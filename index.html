@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="OrderPlan">
+<meta name="mobile-web-app-capable" content="yes">
+<title>OrderPlan</title>
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  :root{
+    --bg:#0f172a;--surface:#1e293b;--surface2:#273548;--border:#334155;
+    --accent:#38bdf8;--danger:#f87171;--warn:#fbbf24;--ok:#4ade80;
+    --text:#f1f5f9;--muted:#94a3b8;--dim:#475569;
+  }
+  html,body{height:100%;background:var(--bg);color:var(--text);font-family:'DM Mono',monospace;overflow:hidden}
+  #app{height:100%;display:flex;flex-direction:column;max-width:480px;margin:0 auto;position:relative}
+
+  /* Header */
+  .header{padding:env(safe-area-inset-top,16px) 16px 0;padding-top:max(env(safe-area-inset-top),16px);background:var(--bg);flex-shrink:0}
+  .header-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+  .logo{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;letter-spacing:-0.5px}
+  .logo span{color:var(--accent)}
+  .logo-sub{font-size:10px;color:var(--dim)}
+  .date-badge{text-align:right;font-size:11px;color:var(--muted)}
+  .date-badge .today{font-size:10px;color:var(--dim);margin-bottom:2px}
+
+  /* Notif banner */
+  .notif-banner{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 12px;margin:10px 0 0;display:flex;align-items:center;gap:10;font-size:12px}
+  .notif-banner span{flex:1;color:var(--muted)}
+
+  /* Tabs */
+  .tabs{display:flex;gap:4px;margin-top:14px;padding-bottom:0}
+  .tab{cursor:pointer;padding:9px 18px;border-radius:8px 8px 0 0;font-size:13px;font-family:'DM Mono',monospace;border:none;transition:all .15s}
+  .tab.active{background:var(--accent);color:#0f172a;font-weight:500}
+  .tab.inactive{background:transparent;color:var(--dim)}
+
+  /* Content */
+  .content{flex:1;overflow-y:auto;padding:12px 16px 80px;-webkit-overflow-scrolling:touch}
+  .content::-webkit-scrollbar{display:none}
+
+  /* Cards */
+  .card{background:var(--surface);border-radius:12px;border:1px solid var(--border);margin-bottom:10px;padding:14px;position:relative;overflow:hidden;transition:transform .1s}
+  .card:active{transform:scale(0.99)}
+  .card-accent{position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:12px 0 0 12px}
+
+  /* Alert box */
+  .alert-box{background:#450a0a;border:1px solid #dc2626;border-radius:10px;padding:10px 14px;margin-bottom:12px}
+  .alert-title{font-size:12px;color:#fca5a5;font-weight:500;margin-bottom:6px}
+  .alert-item{font-size:12px;color:#fca5a5;margin-bottom:2px}
+
+  /* Badge */
+  .badge{display:inline-block;padding:3px 10px;border-radius:99px;font-size:11px;font-weight:500}
+
+  /* Progress */
+  .progress-bar{height:6px;border-radius:3px;background:var(--bg);overflow:hidden;margin-bottom:8px}
+  .progress-fill{height:100%;border-radius:3px;transition:width .5s ease}
+
+  /* Buttons */
+  .btn{cursor:pointer;border:none;border-radius:8px;font-family:'DM Mono',monospace;font-size:13px;transition:all .15s;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+  .btn-primary{background:var(--accent);color:#0f172a;font-weight:500;padding:10px 16px}
+  .btn-primary:active{background:#7dd3fc}
+  .btn-ghost{background:transparent;color:var(--muted);padding:8px 12px;border:1px solid var(--border)}
+  .btn-ghost:active{background:var(--surface)}
+  .btn-danger{background:#7f1d1d;color:#fca5a5;padding:7px 12px;border:1px solid #dc2626;font-size:12px}
+  .btn-danger:active{background:#991b1b}
+  .btn-full{width:100%;padding:13px}
+  .btn-sm{padding:6px 12px;font-size:12px}
+
+  /* Input */
+  .input{background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:10px 14px;font-family:'DM Mono',monospace;font-size:13px;width:100%}
+  .input:focus{outline:none;border-color:var(--accent)}
+  .label{font-size:12px;color:var(--dim);display:block;margin-bottom:6px;margin-top:12px}
+
+  /* Slider */
+  input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer}
+
+  /* Modal */
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:100;display:flex;align-items:flex-end}
+  .modal{background:var(--surface);border-radius:16px 16px 0 0;width:100%;max-width:480px;margin:0 auto;padding:20px;padding-bottom:max(20px,env(safe-area-inset-bottom));max-height:90vh;overflow-y:auto}
+  .modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+  .modal-title{font-family:'Syne',sans-serif;font-size:16px;font-weight:700}
+
+  /* Colors */
+  .color-grid{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+  .color-dot{width:28px;height:28px;border-radius:50%;cursor:pointer;transition:border .15s}
+
+  /* Pulse */
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+  .pulse{animation:pulse 2s infinite}
+
+  /* Slide in */
+  @keyframes slideUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+  .slide-up{animation:slideUp .25s ease}
+
+  /* Empty state */
+  .empty{text-align:center;padding:50px 20px;color:var(--dim)}
+  .empty-icon{font-size:36px;margin-bottom:12px}
+
+  /* Mode buttons */
+  .mode-row{display:flex;gap:8px;margin-bottom:16px}
+  .mode-btn{flex:1;padding:10px;border-radius:8px;font-family:'DM Mono',monospace;font-size:13px;cursor:pointer;border:1px solid var(--border);transition:all .15s}
+  .mode-btn.active{background:var(--accent);color:#0f172a;border-color:var(--accent);font-weight:500}
+  .mode-btn.inactive{background:transparent;color:var(--muted)}
+
+  /* Info box */
+  .info-box{background:var(--bg);border-radius:8px;padding:10px 14px;font-size:12px;color:var(--muted);margin-bottom:16px}
+  .info-box strong{color:var(--accent)}
+
+  /* Fournisseur row */
+  .frow{display:flex;align-items:center;gap:10;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:8px}
+  .frow-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+  .frow-info{flex:1}
+  .frow-name{font-size:14px;color:var(--text);margin-bottom:2px}
+  .frow-detail{font-size:11px;color:var(--dim)}
+  .frow-actions{display:flex;gap:6px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="header">
+    <div class="header-top">
+      <div>
+        <div class="logo">ORDER<span>PLAN</span></div>
+        <div class="logo-sub">Planificateur commandes fournisseurs</div>
+      </div>
+      <div class="date-badge">
+        <div class="today">Aujourd'hui</div>
+        <div id="today-display">—</div>
+      </div>
+    </div>
+    <div id="notif-banner" style="display:none" class="notif-banner">
+      <span>🔔</span>
+      <span>Activez les notifications pour les rappels</span>
+      <button class="btn btn-primary btn-sm" onclick="requestNotif()">Activer</button>
+    </div>
+    <div class="tabs">
+      <button class="tab active" id="tab-planning" onclick="switchTab('planning')">📋 Planning</button>
+      <button class="tab inactive" id="tab-gestion" onclick="switchTab('gestion')">⚙️ Fournisseurs</button>
+    </div>
+  </div>
+  <div class="content" id="content"></div>
+</div>
+
+<!-- Modal container -->
+<div id="modal-overlay" class="overlay" style="display:none" onclick="closeModalOnBg(event)">
+  <div class="modal slide-up" id="modal-inner"></div>
+</div>
+
+<script>
+// ─── JOURS FÉRIÉS ───────────────────────────────────────────────
+const FERIES_FIXES = ["01-01","05-01","05-08","07-14","08-15","11-01","11-11","12-25"];
+
+function getEaster(y) {
+  const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,
+    f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,
+    i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,
+    m=Math.floor((a+11*h+22*l)/451),
+    month=Math.floor((h+l-7*m+114)/31)-1,
+    day=((h+l-7*m+114)%31)+1;
+  return new Date(y,month,day);
+}
+
+function isJourFerie(date) {
+  const mm=String(date.getMonth()+1).padStart(2,"0");
+  const dd=String(date.getDate()).padStart(2,"0");
+  if (FERIES_FIXES.includes(`${mm}-${dd}`)) return true;
+  const y=date.getFullYear();
+  const p=getEaster(y);
+  const offsets=[1,39,50];
+  for (const o of offsets) {
+    const f=new Date(p); f.setDate(p.getDate()+o);
+    if (f.toDateString()===date.toDateString()) return true;
+  }
+  return false;
+}
+
+function isJourOuvre(date) {
+  const dow=date.getDay();
+  if (dow===0||dow===6) return false;
+  return !isJourFerie(date);
+}
+
+function addJoursOuvres(startDate, n) {
+  let d=new Date(startDate); let count=0;
+  while(count<n){d.setDate(d.getDate()+1);if(isJourOuvre(d))count++;}
+  return d;
+}
+
+function joursOuvresRestants(from, to) {
+  let d=new Date(from); let count=0;
+  while(d<to){d.setDate(d.getDate()+1);if(isJourOuvre(d))count++;}
+  return count;
+}
+
+function joursOuvresDepuis(from, to) {
+  if (to<=from) return 0;
+  return joursOuvresRestants(from, to);
+}
+
+// ─── UTILS ──────────────────────────────────────────────────────
+function fmtDate(date) {
+  if (!date) return "—";
+  return new Date(date).toLocaleDateString("fr-FR",{day:"2-digit",month:"2-digit",year:"numeric"});
+}
+function fmtDateInput(date) {
+  if (!date) return "";
+  return new Date(date).toISOString().split("T")[0];
+}
+function today() {
+  const d=new Date(); d.setHours(0,0,0,0); return d;
+}
+
+// ─── STORAGE ────────────────────────────────────────────────────
+const KEY="orderplan_v3";
+function load() {
+  try { const r=localStorage.getItem(KEY); return r?JSON.parse(r):null; } catch{return null;}
+}
+function save() {
+  try { localStorage.setItem(KEY,JSON.stringify({fournisseurs})); } catch{}
+}
+
+// ─── STATE ──────────────────────────────────────────────────────
+let fournisseurs = load()?.fournisseurs || [
+  {id:1,nom:"Fournisseur A",delai:7,derniere:null,couleur:"#2563eb"},
+  {id:2,nom:"Fournisseur B",delai:14,derniere:null,couleur:"#16a34a"},
+];
+let currentTab = "planning";
+
+// ─── STATUT ─────────────────────────────────────────────────────
+function getStatut(f) {
+  const t=today();
+  if (!f.derniere) return {label:"Jamais commandé",color:"#64748b",urgence:0,prochaine:null,jRestants:null,pct:0};
+  const prochaine=addJoursOuvres(new Date(f.derniere),f.delai);
+  const depasse=prochaine<t;
+  if (depasse) {
+    const retard=joursOuvresDepuis(prochaine,t);
+    return {label:`Retard de ${retard}j ouvré${retard>1?"s":""}`,color:"#dc2626",urgence:3,prochaine,jRestants:-retard,pct:100};
+  }
+  const diff=joursOuvresRestants(t,prochaine);
+  const pct=Math.min(100,Math.max(0,100-(diff/f.delai)*100));
+  if (diff===0) return {label:"À commander aujourd'hui !",color:"#ea580c",urgence:2,prochaine,jRestants:0,pct:95};
+  if (diff<=2) return {label:`Dans ${diff}j ouvré${diff>1?"s":""}`,color:"#d97706",urgence:1,prochaine,jRestants:diff,pct};
+  return {label:`Dans ${diff}j ouvrés`,color:"#16a34a",urgence:0,prochaine,jRestants:diff,pct};
+}
+
+// ─── RENDER ─────────────────────────────────────────────────────
+function render() {
+  document.getElementById("today-display").textContent=fmtDate(today());
+  if (currentTab==="planning") renderPlanning();
+  else renderGestion();
+}
+
+function renderPlanning() {
+  const sorted=[...fournisseurs].sort((a,b)=>getStatut(b).urgence-getStatut(a).urgence);
+  const urgent=sorted.filter(f=>getStatut(f).urgence>=2);
+  let html="";
+
+  if (urgent.length>0) {
+    html+=`<div class="alert-box"><div class="alert-title">⚠️ Action requise</div>`;
+    urgent.forEach(f=>{html+=`<div class="alert-item">→ ${esc(f.nom)} — ${getStatut(f).label}</div>`;});
+    html+=`</div>`;
+  }
+
+  if (sorted.length===0) {
+    html+=`<div class="empty"><div class="empty-icon">📦</div><div>Aucun fournisseur.<br>Ajoutez-en dans l'onglet Fournisseurs.</div></div>`;
+  } else {
+    sorted.forEach(f=>{
+      const s=getStatut(f);
+      const barColor=s.urgence===3?"#dc2626":s.urgence===2?"#ea580c":s.urgence===1?"#d97706":"#16a34a";
+      const pulseIcon=s.urgence===3?"🔴":s.urgence===2?"🟠":"";
+      html+=`<div class="card">
+        <div class="card-accent" style="background:${f.couleur}"></div>
+        <div style="margin-left:8px">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px">
+            <div style="display:flex;align-items:center;gap:8px">
+              <span style="font-size:15px;font-weight:500;color:#f1f5f9">${esc(f.nom)}</span>
+              ${pulseIcon?`<span class="pulse" style="font-size:16px">${pulseIcon}</span>`:""}
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="openCommandeModal(${f.id})">+ Commande</button>
+          </div>
+          <div style="font-size:11px;color:#64748b;margin-bottom:10px">
+            Délai : <span style="color:#94a3b8">${f.delai} jours ouvrés</span>
+            ${f.derniere?` · Dernière : <span style="color:#94a3b8">${fmtDate(f.derniere)}</span>`:""}
+          </div>
+          ${s.prochaine?`
+          <div style="display:flex;justify-content:space-between;margin-bottom:4px;font-size:11px">
+            <span style="color:#64748b">Prochaine commande</span>
+            <span style="color:${barColor};font-weight:500">${fmtDate(s.prochaine)}</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" style="width:${s.pct}%;background:${barColor}"></div></div>`:""}
+          <span class="badge" style="background:${s.color}22;color:${s.color};border:1px solid ${s.color}44">${s.label}</span>
+        </div>
+      </div>`;
+    });
+  }
+  document.getElementById("content").innerHTML=html;
+}
+
+function renderGestion() {
+  let html=`<button class="btn btn-primary btn-full" style="margin-bottom:12px" onclick="openAjoutModal()">+ Ajouter un fournisseur</button>`;
+  if (fournisseurs.length===0) {
+    html+=`<div class="empty"><div class="empty-icon">🏭</div><div>Aucun fournisseur configuré.</div></div>`;
+  } else {
+    fournisseurs.forEach(f=>{
+      html+=`<div class="frow">
+        <div class="frow-dot" style="background:${f.couleur}"></div>
+        <div class="frow-info">
+          <div class="frow-name">${esc(f.nom)}</div>
+          <div class="frow-detail">Délai : ${f.delai} jours ouvrés ≈ ${Math.round(f.delai*7/5)}j calendaires</div>
+        </div>
+        <div class="frow-actions">
+          <button class="btn btn-ghost btn-sm" onclick="openEditModal(${f.id})">✏️</button>
+          <button class="btn btn-danger" onclick="deleteFournisseur(${f.id})">🗑</button>
+        </div>
+      </div>`;
+    });
+  }
+  document.getElementById("content").innerHTML=html;
+}
+
+// ─── TABS ────────────────────────────────────────────────────────
+function switchTab(tab) {
+  currentTab=tab;
+  document.getElementById("tab-planning").className="tab "+(tab==="planning"?"active":"inactive");
+  document.getElementById("tab-gestion").className="tab "+(tab==="gestion"?"active":"inactive");
+  render();
+}
+
+// ─── MODALS ──────────────────────────────────────────────────────
+function openModal(html) {
+  document.getElementById("modal-inner").innerHTML=html;
+  document.getElementById("modal-overlay").style.display="flex";
+}
+function closeModal() {
+  document.getElementById("modal-overlay").style.display="none";
+}
+function closeModalOnBg(e) {
+  if (e.target===document.getElementById("modal-overlay")) closeModal();
+}
+
+function openCommandeModal(id) {
+  const f=fournisseurs.find(x=>x.id===id);
+  const t=today();
+  openModal(`
+    <div class="modal-header">
+      <div class="modal-title">Enregistrer une commande</div>
+      <button class="btn btn-ghost btn-sm" onclick="closeModal()">✕</button>
+    </div>
+    <div style="font-size:13px;color:#94a3b8;margin-bottom:16px">Fournisseur : <strong style="color:#f1f5f9">${esc(f.nom)}</strong></div>
+    <div class="mode-row">
+      <button class="mode-btn active" id="mode-today" onclick="setMode('today')">Aujourd'hui</button>
+      <button class="mode-btn inactive" id="mode-custom" onclick="setMode('custom')">Autre date</button>
+    </div>
+    <div id="custom-date-block" style="display:none;margin-bottom:16px">
+      <label class="label">Date de la commande</label>
+      <input type="date" class="input" id="cmd-date" value="${fmtDateInput(t)}" max="${fmtDateInput(t)}" onchange="updatePreview(${f.id})">
+    </div>
+    <div class="info-box" id="preview-box">
+      Prochaine commande estimée : <strong>${fmtDate(addJoursOuvres(t,f.delai))}</strong>
+    </div>
+    <button class="btn btn-primary btn-full" onclick="confirmerCommande(${f.id})">✅ Confirmer la commande</button>
+  `);
+  window._cmdMode="today";
+  window._cmdFid=id;
+}
+
+function setMode(m) {
+  window._cmdMode=m;
+  document.getElementById("mode-today").className="mode-btn "+(m==="today"?"active":"inactive");
+  document.getElementById("mode-custom").className="mode-btn "+(m==="custom"?"active":"inactive");
+  document.getElementById("custom-date-block").style.display=m==="custom"?"block":"none";
+  updatePreview(window._cmdFid);
+}
+
+function updatePreview(fid) {
+  const f=fournisseurs.find(x=>x.id===fid);
+  let base=today();
+  if (window._cmdMode==="custom") {
+    const v=document.getElementById("cmd-date")?.value;
+    if (v) { base=new Date(v); base.setHours(12,0,0,0); }
+  }
+  const next=addJoursOuvres(base,f.delai);
+  document.getElementById("preview-box").innerHTML=`Prochaine commande estimée : <strong>${fmtDate(next)}</strong>`;
+}
+
+function confirmerCommande(fid) {
+  let d=today();
+  if (window._cmdMode==="custom") {
+    const v=document.getElementById("cmd-date")?.value;
+    if (v) { d=new Date(v); d.setHours(12,0,0,0); }
+  } else { d.setHours(12,0,0,0); }
+  fournisseurs=fournisseurs.map(x=>x.id===fid?{...x,derniere:d.toISOString()}:x);
+  save(); closeModal(); render();
+}
+
+const COULEURS=["#2563eb","#16a34a","#dc2626","#d97706","#7c3aed","#0891b2","#be185d","#065f46","#b45309"];
+
+function fournisseurForm(f) {
+  const nom=f?.nom||""; const delai=f?.delai||7; const couleur=f?.couleur||COULEURS[0];
+  const dots=COULEURS.map(c=>`<div class="color-dot" id="dot-${c.replace('#','')}" style="background:${c};border:3px solid ${couleur===c?"#f8fafc":"transparent"}" onclick="selectColor('${c}')"></div>`).join("");
+  return `
+    <label class="label" style="margin-top:0">Nom du fournisseur</label>
+    <input class="input" id="f-nom" placeholder="Ex: Lafarge, Point P..." value="${esc(nom)}">
+    <label class="label">Délai entre 2 commandes (jours ouvrés)</label>
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:4px">
+      <input type="range" min="1" max="60" value="${delai}" id="f-delai" oninput="document.getElementById('f-delai-val').textContent=this.value;document.getElementById('f-delai-cal').textContent=Math.round(this.value*7/5)">
+      <div style="width:36px;text-align:center;color:var(--accent);font-weight:500;font-size:16px" id="f-delai-val">${delai}</div>
+    </div>
+    <div style="font-size:11px;color:var(--dim);margin-bottom:12px">≈ <span id="f-delai-cal">${Math.round(delai*7/5)}</span> jours calendaires</div>
+    <label class="label">Couleur</label>
+    <div class="color-grid">${dots}</div>
+    <input type="hidden" id="f-couleur" value="${couleur}">
+  `;
+}
+
+function selectColor(c) {
+  COULEURS.forEach(col=>{
+    const el=document.getElementById("dot-"+col.replace("#",""));
+    if(el) el.style.border=`3px solid ${col===c?"#f8fafc":"transparent"}`;
+  });
+  document.getElementById("f-couleur").value=c;
+}
+
+function openAjoutModal() {
+  openModal(`
+    <div class="modal-header">
+      <div class="modal-title">Nouveau fournisseur</div>
+      <button class="btn btn-ghost btn-sm" onclick="closeModal()">✕</button>
+    </div>
+    ${fournisseurForm(null)}
+    <button class="btn btn-primary btn-full" style="margin-top:16px" onclick="saveFournisseur(null)">➕ Ajouter</button>
+  `);
+}
+
+function openEditModal(id) {
+  const f=fournisseurs.find(x=>x.id===id);
+  openModal(`
+    <div class="modal-header">
+      <div class="modal-title">Modifier le fournisseur</div>
+      <button class="btn btn-ghost btn-sm" onclick="closeModal()">✕</button>
+    </div>
+    ${fournisseurForm(f)}
+    <button class="btn btn-primary btn-full" style="margin-top:16px" onclick="saveFournisseur(${id})">💾 Enregistrer</button>
+  `);
+}
+
+function saveFournisseur(id) {
+  const nom=(document.getElementById("f-nom").value||"").trim();
+  const delai=parseInt(document.getElementById("f-delai").value)||7;
+  const couleur=document.getElementById("f-couleur").value||COULEURS[0];
+  if (!nom) { alert("Le nom est obligatoire"); return; }
+  if (id) {
+    fournisseurs=fournisseurs.map(x=>x.id===id?{...x,nom,delai,couleur}:x);
+  } else {
+    fournisseurs=[...fournisseurs,{id:Date.now(),nom,delai,derniere:null,couleur}];
+  }
+  save(); closeModal(); render();
+}
+
+function deleteFournisseur(id) {
+  const f=fournisseurs.find(x=>x.id===id);
+  if (confirm(`Supprimer "${f.nom}" ?`)) {
+    fournisseurs=fournisseurs.filter(x=>x.id!==id);
+    save(); render();
+  }
+}
+
+// ─── NOTIFICATIONS ───────────────────────────────────────────────
+function checkNotifBanner() {
+  if (!("Notification" in window)) return;
+  if (Notification.permission!=="granted") {
+    document.getElementById("notif-banner").style.display="flex";
+  }
+}
+
+async function requestNotif() {
+  if (!("Notification" in window)) return;
+  const p=await Notification.requestPermission();
+  if (p==="granted") {
+    document.getElementById("notif-banner").style.display="none";
+    triggerNotifications();
+  }
+}
+
+function triggerNotifications() {
+  if (Notification.permission!=="granted") return;
+  const t=today();
+  fournisseurs.forEach(f=>{
+    if (!f.derniere) return;
+    const prochaine=addJoursOuvres(new Date(f.derniere),f.delai);
+    const diff=joursOuvresRestants(t,prochaine);
+    if (diff<=1) {
+      new Notification(`🛒 ${f.nom}`,{
+        body:diff===0?"À commander aujourd'hui !":"À commander demain — "+fmtDate(prochaine),
+        tag:"orderplan-"+f.id
+      });
+    }
+  });
+}
+
+// ─── ESCAPE ──────────────────────────────────────────────────────
+function esc(s) {
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+// ─── INIT ────────────────────────────────────────────────────────
+window.addEventListener("DOMContentLoaded",()=>{
+  checkNotifBanner();
+  render();
+  // Check notifications on load
+  if (Notification.permission==="granted") triggerNotifications();
+});
+
+// Service Worker registration
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>
